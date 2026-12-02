@@ -31,7 +31,7 @@ import { GUIDES, GUIDES_HUB } from './guides.mjs';
 import { applyLaunch, undoLaunch, launchHTML, footerGuides } from './enhance/launch.mjs';
 import { COMPARE_ROWS, DETAIL, ORDER } from './enhance/launch-copy.mjs';
 import { pageUrls, PAGE_IDS, SECTION_PAGE, navMid, burger, menuHTML, taughtHTML, pageHero, likeness } from './enhance/pages.mjs';
-import { nextBody, NEXT_META, TEAM_IDS } from './enhance/next.mjs';
+import { nextHome, nextModule, nextUrls, TEAM_IDS, COPY as NEXT_COPY, MODULES as NEXT_MODULES } from './enhance/next.mjs';
 import { CASES2 } from './enhance/cases-v2.mjs';
 import { xcWallHTML } from './enhance/cases-ui.mjs';
 import { BRAINS, B_FIELDS, B_INDUSTRIES, B_MARKETS, B_LANGS, B_HOME, B_YEARS, B_BANDS, CONSULTANTS, B_BASE, B_BASE_HOME } from './enhance/brains-data.mjs';
@@ -982,40 +982,57 @@ ${ch.footer}
   }
 }
 
-// ---------- /next/: the prototype of the elevated home page (English first) ----------
-// One short overview on the live world (enhance/next.mjs, next.css, next.js):
-// its own WebGL sky, USHA's likeness and her eight office leads
-// (enhance/team/*.webp), on the shared menu, footer and live consultation.
-// Not in the sitemap and not indexed until it replaces the home page.
+// ---------- /next/: the prototype of the elevated home page and its module pages ----------
+// A short overview and one page per module (enhance/next.mjs, next-copy.mjs,
+// next.css, next.js) in English (/next/), Russian (/ru/next/) and Arabic
+// (/ar/next/): its own WebGL sky, USHA in her team's glass (usha-glass.webp)
+// and her eight office leads (enhance/team/*.webp), on the shared menu,
+// footer and live consultation. Not in the sitemap and not indexed until it
+// replaces the home page.
 {
-  const lang = 'en', d = DICT[lang], u = pageUrls(lang), url = `${SITE}/next/`;
   const team = Object.fromEntries(TEAM_IDS.map((id) => { const b = fs.readFileSync(path.join(ENH, 'team', `usha-team-${id}.webp`)); return [id, emit(`team/${id}-${hash(b)}.webp`, b)]; }));
+  const glass = (f) => { const b = fs.readFileSync(path.join(ENH, f)); return emit(`${f.replace('.webp', '')}-${hash(b)}.webp`, b); };
+  const body = { s: glass('usha-glass-540.webp'), l: glass('usha-glass.webp') };
   const NEXT_CSS = minCss('next.css'), NEXT_JS = fs.readFileSync(path.join(ENH, 'next.js'), 'utf8');
   const cssUrl = emit(`next-${hash(NEXT_CSS)}.css`, NEXT_CSS), jsUrl = emit(`next-${hash(NEXT_JS)}.js`, NEXT_JS);
-  const ch = chrome(lang, 'home'), free = `${u.plans}#free`;
-  const langs = ['en', 'ru', 'ar'].map((l) => `<a href="${l === 'en' ? '/next/' : pageUrls(l).home}" hreflang="${l}" lang="${l}"${l === lang ? ' class="on" aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');
-  const header = fillT(`<header id="hdr" class="nx-h"><a class="logo" href="${u.home}" aria-label="USHA by NJO">${LOGO}</a>${navMid(u, '')}<div class="nx-hr-r"><a class="nx-btn nx-btn-p" href="${free}">Free week</a>${burger()}</div></header>
-${menuHTML(u, '', { langs: `<div class="lang xn-lang">${langs}</div>`, cta: ch.ask, contact: CONTACT_LINE })}`, d);
-  const ld = [
-    { '@type': 'WebPage', '@id': `${url}#page`, url, name: NEXT_META.title, description: NEXT_META.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#usha` }, publisher: { '@id': `${SITE}/#njo` } },
-    { '@type': 'Organization', '@id': `${SITE}/#njo`, name: 'NJO Business Solutions', url: CONTACT.njo, logo: `${SITE}/njo-logo.png` },
-  ];
-  const css = `<style id="x-type">${TYPE_FACES}</style>\n${TYPE_PRELOAD.latin.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n')}\n<link rel="stylesheet" href="${CHROME_CSS_URL}">\n<link rel="stylesheet" href="${cssUrl}">\n<script>document.documentElement.classList.add('nx-js')</script>`;
-  const html = pageHead(lang, { title: NEXT_META.title, description: NEXT_META.description, url, alt: { en: url }, ld, css })
-    .replace('content="index,follow,max-snippet:-1,max-image-preview:large"', 'content="noindex,follow"') + `
-<body class="nx">
-<a class="nx-skip" href="#reads">Skip to the content</a>
+  const NEXT_LANGS = ['en', 'ru', 'ar'];
+  for (const lang of NEXT_LANGS) {
+    const d = DICT[lang], c = NEXT_COPY[lang], u = pageUrls(lang), n = nextUrls(lang), ch = chrome(lang, 'home'), free = `${u.plans}#free`;
+    const ctx = { c, lang, team, body, ask: ch.ask, free, u, n };
+    for (const id of ['home', ...NEXT_MODULES]) {
+      const url = `${SITE}${n[id]}`, m = id === 'home' ? null : c.mod[id];
+      const title = m ? `${m.name} · USHA by NJO` : c.meta.title, description = m ? strip(m.lead) : c.meta.description;
+      const langs = NEXT_LANGS.map((l) => `<a href="${nextUrls(l)[id]}" hreflang="${l}" lang="${l}"${l === lang ? ' class="on" aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');
+      const header = fillT(`<header id="hdr" class="nx-h"><a class="logo" href="${n.home}" aria-label="USHA by NJO">${LOGO}</a>${navMid(u, '')}<div class="nx-hr-r"><div class="lang nx-langs">${langs}</div><a class="nx-btn nx-btn-p" href="${free}">${c.free}</a>${burger()}</div></header>
+${menuHTML(u, '', { langs: `<div class="lang xn-lang">${langs}</div>`, cta: ch.ask, contact: CONTACT_LINE })}`, d)
+        // the menu keeps the logo, and names the offer the way the page does
+        .replace('<span class="xn-mark" aria-hidden="true"></span>', `<a class="logo xn-logo" href="${n.home}" aria-label="USHA by NJO">${LOGO}</a>`)
+        .replace(/<a class="btn btn-p xn-cta"[^]*?<\/a>/, `<a class="nx-btn nx-btn-p xn-cta" href="${free}">${c.freeLong}</a>`);
+      const ld = [
+        { '@type': 'WebPage', '@id': `${url}#page`, url, name: strip(title), description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#usha` }, publisher: { '@id': `${SITE}/#njo` } },
+        { '@type': 'Organization', '@id': `${SITE}/#njo`, name: 'NJO Business Solutions', url: CONTACT.njo, logo: `${SITE}/njo-logo.png` },
+      ];
+      const preload = [...TYPE_PRELOAD.latin, ...(lang === 'ru' ? TYPE_PRELOAD.cyrillic : [])];
+      const css = `<style id="x-type">${TYPE_FACES}</style>\n${preload.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n')}\n<link rel="stylesheet" href="${CHROME_CSS_URL}">\n<link rel="stylesheet" href="${cssUrl}">\n<script>document.documentElement.classList.add('nx-js')</script>`;
+      const alt = Object.fromEntries(NEXT_LANGS.map((l) => [l, `${SITE}${nextUrls(l)[id]}`]));
+      const html = pageHead(lang, { title, description, url, alt, ld, css })
+        .replace('content="index,follow,max-snippet:-1,max-image-preview:large"', 'content="noindex,follow"') + `
+<body class="nx${id === 'home' ? '' : ' nx-page'}">
+<a class="nx-skip" href="#${id === 'home' ? 'team' : 'mod'}">${c.skip}</a>
 <div class="nx-neb" aria-hidden="true"></div><canvas class="nx-sky" aria-hidden="true"></canvas>
 ${header}
 <main id="next">
-${nextBody({ team, body: BODY_URL, ask: ch.ask, free, u })}
+${id === 'home' ? nextHome(ctx) : nextModule(id, ctx)}
 </main>
 ${ch.footer}
 <script>window.USHA_LIVE=${JSON.stringify(LIVE)}</script><script src="${jsUrl}" defer></script><script src="${CHROME_JS_URL}" defer></script>
 </body></html>
 `;
-  fs.mkdirSync(path.join(ROOT, 'next'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'next/index.html'), html);
+      const file = path.join(ROOT, n[id], 'index.html');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, html);
+    }
+  }
 }
 
 // drop assets from earlier builds

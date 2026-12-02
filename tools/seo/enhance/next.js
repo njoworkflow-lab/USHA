@@ -3,10 +3,12 @@
 //               and "signals" that stream into whichever USHA is on screen.
 //               Tiers by device; it stops when the tab is hidden and draws a
 //               single still frame for reduced motion. No WebGL: a CSS sky.
-//   the stages  each one explains a part by being touched: the eight readings,
-//               her team's orbit, the thread, the recorded mission, the hub,
-//               the CRM, the scoreboard, the plans.
-// One clock for everything; a stage only works while it is on screen.
+//   the stages  each one explains a part by being touched: her team's orbit,
+//               the recorded mission, the count; on the module pages the
+//               thread, the hub, the CRM record and the plans.
+// One clock for everything: one frame request at a time (kick() does nothing
+// while one is pending), a stage only works while it is on screen, and text
+// changes only when the visitor taps.
 (() => {
   const D = document, H = D.documentElement, B = D.body;
   const $ = (s, r = D) => r.querySelector(s), $$ = (s, r = D) => [...r.querySelectorAll(s)];
@@ -14,12 +16,13 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const phone = () => innerWidth < 820;
   // the clock's state (declared first: the stages below wake it while they set up)
-  let raf = 0, last = 0, still = reduce;
+  let raf = 0, last = 0, frames = 0;
   const t0 = performance.now(), keep = new Set();
   const low = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 
   // ---------- which section is on screen: tone, live stages, the header ----------
   const sections = $$('.nx-hero,.nx-s');
+  const rtl = H.dir === 'rtl';
   const TONES = { ember: '#FF6A2B', violet: '#9B7BFF', gold: '#F6B53F', sapphire: '#4C97FF', teal: '#2FD0B5' };
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   let tone = hexRgb(TONES.ember), toneTo = tone.slice();
@@ -33,7 +36,7 @@
     const mid = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
       const c = TONES[e.target.dataset.tone] || TONES.ember;
-      B.style.setProperty('--tone', c); toneTo = hexRgb(c);
+      B.style.setProperty('--sky', c); toneTo = hexRgb(c);
     }), { rootMargin: '-45% 0px -45% 0px' });
     sections.forEach((s) => { near.observe(s); mid.observe(s); });
   } else sections.forEach((s) => { s.classList.add('live'); live.add(s.id); });
@@ -118,41 +121,29 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
   const ticks = []; // [sectionId, fn(t, dt)]
   const onTick = (id, fn) => ticks.push([id, fn]);
   const pick = (root, sel, i) => $$(sel, root).forEach((el) => el.classList.toggle('on', +el.dataset.i === i));
-
-  // 01 the eight readings
-  (() => {
-    const root = $('#reads'); if (!root) return;
-    const segs = $$('.nx-rg', root);
-    let cur = -1, auto = true, next = 0;
-    function set(i, user) {
-      if (user) auto = false;
-      if (i === cur) return;
-      cur = i; pick(root, '.nx-rg', i); pick(root, '.nx-rp', i);
-      segs.forEach((g) => g.setAttribute('aria-pressed', String(+g.dataset.i === i)));
-    }
-    segs.forEach((g) => {
-      g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0');
-      g.setAttribute('aria-label', $('h3', $(`.nx-rp[data-i="${g.dataset.i}"]`, root)).textContent);
-      g.addEventListener('click', () => set(+g.dataset.i, true));
-      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(+g.dataset.i, true); } });
+  // tabs: one panel at a time, changed only by a tap or the arrow keys
+  function tabs(root, first) {
+    const list = $$('[role=tab]', root); if (!list.length) return;
+    const set = (i) => { list.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; }); pick(root, '.nx-pp', i); };
+    list.forEach((b, i) => {
+      b.addEventListener('click', () => set(i));
+      b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const k = (i + (rtl ? -d : d) + list.length) % list.length; set(k); list[k].focus(); });
     });
-    set(0);
-    onTick('reads', (t) => { if (auto && !reduce && t > next) { if (next) set((cur + 1) % segs.length); next = t + 3.4; } });
-  })();
+    set(first);
+  }
 
-  // 02 her team: the orbit
+  // 01 her company: the orbit. It turns only when the visitor asks.
   (() => {
     const root = $('#nxOrbit'); if (!root) return;
     const obs = $$('.nx-ob', root), n = obs.length, step = Math.PI * 2 / n, sec = root.closest('.nx-s');
-    let sel = 0, rot = 0, to = 0, idle = 0, nextAuto = 0, drawn = '';
-    function choose(i, user) {
+    let sel = 0, rot = 0, to = 0, drawn = '';
+    function choose(i) {
       i = (i % n + n) % n;
       let d = (-i * step - to) % (Math.PI * 2);
       if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
       to += d; sel = i;
       pick(sec, '.nx-oc', i);
       obs.forEach((b, k) => { $('.nt', b).classList.toggle('say', k === i); b.setAttribute('aria-pressed', String(k === i)); });
-      if (user) idle = performance.now() + 9000;
       kick();
     }
     function place() {
@@ -167,44 +158,33 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
         b.style.zIndex = depth > 0.1 ? 7 + Math.round(depth * 3) : 1 + Math.round(d01 * 3);
       });
     }
-    obs.forEach((b) => b.addEventListener('click', () => choose(+b.dataset.i, true)));
-    $$('.nx-arrow', root).forEach((b) => b.addEventListener('click', () => choose(sel + +b.dataset.d, true)));
+    obs.forEach((b) => b.addEventListener('click', () => choose(+b.dataset.i)));
+    $$('.nx-arrow', root).forEach((b) => b.addEventListener('click', () => choose(sel + +b.dataset.d)));
     let sx = null;
     root.addEventListener('pointerdown', (e) => { sx = e.clientX; }, { passive: true });
-    root.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 36) choose(sel + (e.clientX < sx ? 1 : -1), true); sx = null; }, { passive: true });
+    root.addEventListener('pointerup', (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 36) choose(sel + (e.clientX < sx ? 1 : -1)); sx = null; }, { passive: true });
     root.addEventListener('pointercancel', () => { sx = null; }, { passive: true });
     choose(0); rot = to; place();
     addEventListener('resize', () => { drawn = ''; place(); });
     onTick('team', (t, dt) => {
-      if (!reduce && performance.now() > idle && t > nextAuto) { if (nextAuto) choose(sel + 1); nextAuto = t + 4.2; }
+      if (rot === to) return;
       rot += (to - rot) * (reduce ? 1 : 1 - Math.exp(-dt * 4.5));
       if (Math.abs(to - rot) < 0.0005) rot = to;
       place();
     });
   })();
 
-  // 03 the thread: answer the card
-  (() => {
-    const dc = $('.nx-dc'); if (!dc) return;
-    dc.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-a]'); if (!b) return;
-      const a = b.dataset.a;
-      dc.dataset.state = a;
-      $$('.nx-dc-r', dc).forEach((r) => { r.hidden = r.dataset.r !== a; });
-      dispatchEvent(new Event(a === 'yes' ? 'usha:happy' : 'usha:think'));
-    });
-  })();
-
-  // 04 the office: a recorded mission
+  // 02 the office: a recorded mission
   (() => {
     const root = $('#nxOffice'); if (!root) return;
     const beats = $$('.nx-beat', root), pips = $$('.nx-pips i', root), seats = $$('.nx-of-seat', root), usha = $('.nx-fu', root);
     const play = $('.nx-play', root), label = $('span', play), memo = $('.nx-memo', root), svg = $('.nx-of-beam', root), stage = $('.nx-of-stage', root);
-    const N = beats.length, HOLD = 6.4, YOU = beats.findIndex((b) => b.dataset.who === 'you');
-    let cur = 0, playing = false, left = HOLD, approved = false, ended = false;
+    const N = beats.length, HOLD = 6.4, YOU = beats.findIndex((b) => b.dataset.who === 'you'), RULES = YOU - 1;
+    let cur = 0, playing = false, left = HOLD, approved = false, ended = false, touched = false;
     const lines = seats.map(() => { const l = D.createElementNS('http://www.w3.org/2000/svg', 'line'); svg.appendChild(l); return l; });
     function wire() {
       const s = stage.getBoundingClientRect(), u = usha.getBoundingClientRect();
+      if (!s.width) return;
       const ux = ((u.left + u.width / 2 - s.left) / s.width) * 100, uy = ((u.top + u.height * 0.86 - s.top) / s.height) * 100;
       seats.forEach((seat, i) => {
         const r = $('.nt', seat).getBoundingClientRect(), l = lines[i];
@@ -213,15 +193,25 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
         l.style.setProperty('--c', getComputedStyle($('.nt', seat)).getPropertyValue('--c'));
       });
     }
+    // the memo opens over the seats; on a phone the page follows, so the
+    // moment, USHA and the memo are on one screen
+    function follow() {
+      if (!touched) return;
+      const r = root.getBoundingClientRect(), m = memo.getBoundingClientRect();
+      if (m.bottom <= innerHeight - 8 && r.top >= 60) return;
+      const y = Math.min(scrollY + r.top - 68, scrollY + m.bottom - innerHeight + 16);
+      scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+    }
     function show(i) {
       cur = clamp(i, 0, N - 1); left = HOLD;
-      const who = beats[cur].dataset.who;
+      const who = beats[cur].dataset.who, open = approved ? 2 : cur >= RULES ? 1 : 0, was = +memo.dataset.open;
       root.dataset.beat = cur; root.dataset.who = who;
       beats.forEach((b, k) => b.classList.toggle('on', k === cur));
       pips.forEach((p, k) => { p.classList.toggle('done', k < cur); p.classList.toggle('on', k === cur); $('b', p).style.transform = k < cur ? 'none' : 'scaleX(0)'; });
-      seats.forEach((s, k) => { const on = s.dataset.who === who; s.classList.toggle('on', on); $('.nt', s).classList.toggle('say', on); lines[k].classList.toggle('on', on || (who === 'usha' && cur !== N - 1)); });
+      seats.forEach((s, k) => { const on = s.dataset.who === who; s.classList.toggle('on', on); $('.nt', s).classList.toggle('say', on); lines[k].classList.toggle('on', !open && (on || who === 'usha')); });
       usha.classList.toggle('on', who === 'usha');
-      memo.dataset.open = approved ? 2 : cur >= 6 ? 1 : 0;
+      memo.dataset.open = open;
+      if (open && !was) setTimeout(follow, 80);
       if (who === 'usha' && playing) dispatchEvent(new Event('usha:think'));
     }
     function setPlay(on) {
@@ -232,12 +222,13 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
       kick();
     }
     play.addEventListener('click', () => {
+      touched = true;
       if (playing) return setPlay(false);
       if (ended || cur === N - 1) { approved = false; ended = false; show(0); }
       setPlay(true); show(cur);
     });
-    $$('.nx-step', root).forEach((b) => b.addEventListener('click', () => { ended = false; show(cur + +b.dataset.d); if (playing && cur === YOU && !approved) setPlay(true); }));
-    $('.nx-yes', root).addEventListener('click', () => { approved = true; dispatchEvent(new Event('usha:happy')); show(YOU + 1); });
+    $$('.nx-step', root).forEach((b) => b.addEventListener('click', () => { touched = true; ended = false; if (cur + +b.dataset.d < YOU) approved = false; show(cur + +b.dataset.d); }));
+    $('.nx-yes', root).addEventListener('click', () => { touched = true; approved = true; dispatchEvent(new Event('usha:happy')); show(YOU + 1); });
     addEventListener('resize', wire);
     wire(); show(0);
     onTick('office', (t, dt) => {
@@ -253,7 +244,51 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
     addEventListener('load', wire);
   })();
 
-  // 05 the hub: one group open at a time
+  // 04 the count: 492 dots (the home page fills them once; /score/ compares)
+  (() => {
+    const root = $('#nxScore'); if (!root) return;
+    const c = $('.nx-dots', root), x = c.getContext('2d'), big = $('.nx-big b', root), opts = $$('.nx-bars button', root);
+    const COLS = 41, ROWS = 12, TOTAL = 492, id = root.closest('.nx-s').id;
+    let n = reduce ? 428 : 0, to = 428, col = '#FF6A2B', shown = -1;
+    function draw() {
+      const v = Math.round(n);
+      if (v === shown) return; shown = v;
+      const w = c.width, cell = w / COLS, r = cell * 0.3;
+      x.clearRect(0, 0, w, c.height);
+      for (let i = 0; i < TOTAL; i++) {
+        // right to left, the count starts on the right
+        const cx = ((rtl ? COLS - 1 - i % COLS : i % COLS) + 0.5) * cell;
+        x.fillStyle = i < v ? col : 'rgba(243,238,232,.13)';
+        x.beginPath(); x.arc(cx, (Math.floor(i / COLS) + 0.5) * cell, i < v ? r : r * 0.72, 0, 6.2832); x.fill();
+      }
+      big.textContent = v;
+    }
+    function size() { const w = Math.round(c.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (!w) return; c.width = w; c.height = Math.round(w / COLS * ROWS); shown = -1; draw(); }
+    opts.forEach((b) => b.addEventListener('click', () => {
+      opts.forEach((o) => o.setAttribute('aria-checked', String(o === b)));
+      to = +b.dataset.n; col = getComputedStyle(b).getPropertyValue('--c').trim() || col; root.style.setProperty('--c', col);
+      if (reduce) n = to;
+      shown = -1; draw(); kick();
+    }));
+    addEventListener('resize', size); size();
+    onTick(id, (t, dt) => { if (n === to) return; n += (to - n) * (1 - Math.exp(-dt * 5)); if (Math.abs(to - n) < 0.6) n = to; draw(); });
+  })();
+
+  // /thread/: answer the card, then answer it differently
+  (() => {
+    const dc = $('.nx-dc'); if (!dc) return;
+    const again = $('.nx-dc-again', dc);
+    dc.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const a = b.dataset.a;
+      dc.dataset.state = a;
+      $$('.nx-dc-r', dc).forEach((r) => { r.hidden = r.dataset.r !== a; });
+      again.hidden = a === 'open';
+      if (a !== 'open') dispatchEvent(new Event(a === 'yes' ? 'usha:happy' : 'usha:think'));
+    });
+  })();
+
+  // /hub/: one group open at a time
   (() => {
     const root = $('#nxHub'); if (!root) return;
     const rows = $$('.nx-hr', root);
@@ -262,76 +297,27 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
     open(1);
   })();
 
-  // 06 the CRM: seven phones into one record
-  (() => {
-    const root = $('#nxCrm'); if (!root) return;
-    const st = $('.nx-crm-st', root), chips = $$('.nx-chip', root), btn = $('.nx-crm-t', root);
-    let on = false, done = false;
-    function set(v) {
-      on = v;
-      if (v) {
-        const s = st.getBoundingClientRect();
-        chips.forEach((c) => { const r = c.getBoundingClientRect(); c.style.setProperty('--dx', `${(s.left + s.width / 2 - r.left - r.width / 2).toFixed(0)}px`); c.style.setProperty('--dy', `${(s.top + s.height / 2 - r.top - r.height / 2).toFixed(0)}px`); });
-      }
-      root.dataset.on = v ? 1 : 0;
-    }
-    btn.addEventListener('click', () => { done = true; set(!on); });
-    if (reduce) { set(true); return; }
-    let at = 0;
-    onTick('crm', (t) => { if (done) return; if (!at) at = t + 1.6; else if (t > at) { done = true; set(true); } });
-  })();
-
-  // 07 the scoreboard: 492 dots
-  (() => {
-    const root = $('#nxScore'); if (!root) return;
-    const c = $('.nx-dots', root), x = c.getContext('2d'), big = $('.nx-big b', root), opts = $$('.nx-bars button', root);
-    const COLS = 41, ROWS = 12, TOTAL = 492;
-    let n = 0, to = 428, col = '#FF6A2B', shown = -1;
-    function draw() {
-      const v = Math.round(n);
-      if (v === shown) return; shown = v;
-      const w = c.width, cell = w / COLS, r = cell * 0.3;
-      x.clearRect(0, 0, w, c.height);
-      for (let i = 0; i < TOTAL; i++) {
-        x.fillStyle = i < v ? col : 'rgba(243,238,232,.13)';
-        x.beginPath(); x.arc((i % COLS + 0.5) * cell, (Math.floor(i / COLS) + 0.5) * cell, i < v ? r : r * 0.72, 0, 6.2832); x.fill();
-      }
-      big.textContent = v;
-    }
-    function size() { const w = Math.round(c.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (!w) return; c.width = w; c.height = Math.round(w / COLS * ROWS); shown = -1; draw(); }
-    opts.forEach((b) => b.addEventListener('click', () => {
-      opts.forEach((o) => o.setAttribute('aria-checked', String(o === b)));
-      to = +b.dataset.n; col = getComputedStyle(b).getPropertyValue('--c').trim() || col; root.style.setProperty('--c', col);
-      if (reduce) { n = to; shown = -1; draw(); } else { shown = -1; kick(); }
-    }));
-    addEventListener('resize', size); size();
-    if (reduce) { n = to; shown = -1; draw(); }
-    onTick('score', (t, dt) => { if (n !== to) { n += (to - n) * (1 - Math.exp(-dt * 5)); if (Math.abs(to - n) < 0.6) n = to; } draw(); });
-  })();
-
-  // 08 plans
-  (() => {
-    const root = $('#nxPlans'); if (!root) return;
-    const tabs = $$('[role=tab]', root);
-    const set = (i) => { tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i))); pick(root, '.nx-pp', i); root.dataset.i = i; };
-    tabs.forEach((t, i) => t.addEventListener('click', () => set(i)));
-    set(1);
-  })();
+  // /crm/ and /plans/: tabs
+  { const crm = $('#nxCrm'); if (crm) tabs(crm, 0); const plans = $('#nxPlans'); if (plans) tabs(plans, 1); }
 
   // ---------- one clock ----------
+  // raf holds the one pending request. frame() clears it, works, and asks for
+  // the next frame only if none is pending, so a kick() from inside a stage
+  // can never start a second loop. A zero time step stays zero.
+  const half = phone() || low; // phones draw the sky every second frame
   function frame(now) {
-    raf = 0;
-    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-    findFocus();
-    skyDraw(t, dt);
+    raf = 0; frames++;
+    const t = (now - t0) / 1000, dt = clamp((now - last) / 1000, 0, 0.05); last = now;
+    if (!half || frames % 2 === 0) { findFocus(); skyDraw(t, half ? dt * 2 : dt); }
     for (const [id, fn] of ticks) if (live.has(id)) fn(t, dt);
-    if (!D.hidden && (!still || keep.size)) raf = requestAnimationFrame(frame);
+    if (!D.hidden && (!reduce || keep.size)) kick(true);
   }
-  function kick() { if (!raf && !D.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function kick(same) { if (raf || D.hidden) return; if (same !== true) last = performance.now(); raf = requestAnimationFrame(frame); }
+  window.__nx = { get frames() { return frames; } };
   skyInit();
   // reduced motion: no running clock; one frame whenever something changes
-  D.addEventListener('visibilitychange', kick);
+  D.addEventListener('visibilitychange', () => kick());
   addEventListener('resize', () => { skySize(); kick(); });
-  if (reduce) addEventListener('scroll', kick, { passive: true });
+  if (reduce) addEventListener('scroll', () => kick(), { passive: true });
   kick();
 })();
