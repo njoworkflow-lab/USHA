@@ -31,6 +31,7 @@ import { GUIDES, GUIDES_HUB } from './guides.mjs';
 import { applyLaunch, undoLaunch, launchHTML, footerGuides } from './enhance/launch.mjs';
 import { COMPARE_ROWS, DETAIL, ORDER } from './enhance/launch-copy.mjs';
 import { pageUrls, PAGE_IDS, SECTION_PAGE, navMid, burger, menuHTML, taughtHTML, pageHero, likeness } from './enhance/pages.mjs';
+import { nextBody, NEXT_META, TEAM_IDS } from './enhance/next.mjs';
 import { CASES2 } from './enhance/cases-v2.mjs';
 import { xcWallHTML } from './enhance/cases-ui.mjs';
 import { BRAINS, B_FIELDS, B_INDUSTRIES, B_MARKETS, B_LANGS, B_HOME, B_YEARS, B_BANDS, CONSULTANTS, B_BASE, B_BASE_HOME } from './enhance/brains-data.mjs';
@@ -979,6 +980,42 @@ ${ch.footer}
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
   }
+}
+
+// ---------- /next/: the prototype of the elevated home page (English first) ----------
+// One short overview on the live world (enhance/next.mjs, next.css, next.js):
+// its own WebGL sky, USHA's likeness and her eight office leads
+// (enhance/team/*.webp), on the shared menu, footer and live consultation.
+// Not in the sitemap and not indexed until it replaces the home page.
+{
+  const lang = 'en', d = DICT[lang], u = pageUrls(lang), url = `${SITE}/next/`;
+  const team = Object.fromEntries(TEAM_IDS.map((id) => { const b = fs.readFileSync(path.join(ENH, 'team', `usha-team-${id}.webp`)); return [id, emit(`team/${id}-${hash(b)}.webp`, b)]; }));
+  const NEXT_CSS = minCss('next.css'), NEXT_JS = fs.readFileSync(path.join(ENH, 'next.js'), 'utf8');
+  const cssUrl = emit(`next-${hash(NEXT_CSS)}.css`, NEXT_CSS), jsUrl = emit(`next-${hash(NEXT_JS)}.js`, NEXT_JS);
+  const ch = chrome(lang, 'home'), free = `${u.plans}#free`;
+  const langs = ['en', 'ru', 'ar'].map((l) => `<a href="${l === 'en' ? '/next/' : pageUrls(l).home}" hreflang="${l}" lang="${l}"${l === lang ? ' class="on" aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');
+  const header = fillT(`<header id="hdr" class="nx-h"><a class="logo" href="${u.home}" aria-label="USHA by NJO">${LOGO}</a>${navMid(u, '')}<div class="nx-hr-r"><a class="nx-btn nx-btn-p" href="${free}">Free week</a>${burger()}</div></header>
+${menuHTML(u, '', { langs: `<div class="lang xn-lang">${langs}</div>`, cta: ch.ask, contact: CONTACT_LINE })}`, d);
+  const ld = [
+    { '@type': 'WebPage', '@id': `${url}#page`, url, name: NEXT_META.title, description: NEXT_META.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#usha` }, publisher: { '@id': `${SITE}/#njo` } },
+    { '@type': 'Organization', '@id': `${SITE}/#njo`, name: 'NJO Business Solutions', url: CONTACT.njo, logo: `${SITE}/njo-logo.png` },
+  ];
+  const css = `<style id="x-type">${TYPE_FACES}</style>\n${TYPE_PRELOAD.latin.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n')}\n<link rel="stylesheet" href="${CHROME_CSS_URL}">\n<link rel="stylesheet" href="${cssUrl}">\n<script>document.documentElement.classList.add('nx-js')</script>`;
+  const html = pageHead(lang, { title: NEXT_META.title, description: NEXT_META.description, url, alt: { en: url }, ld, css })
+    .replace('content="index,follow,max-snippet:-1,max-image-preview:large"', 'content="noindex,follow"') + `
+<body class="nx">
+<a class="nx-skip" href="#reads">Skip to the content</a>
+<div class="nx-neb" aria-hidden="true"></div><canvas class="nx-sky" aria-hidden="true"></canvas>
+${header}
+<main id="next">
+${nextBody({ team, body: BODY_URL, ask: ch.ask, free, u })}
+</main>
+${ch.footer}
+<script>window.USHA_LIVE=${JSON.stringify(LIVE)}</script><script src="${jsUrl}" defer></script><script src="${CHROME_JS_URL}" defer></script>
+</body></html>
+`;
+  fs.mkdirSync(path.join(ROOT, 'next'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'next/index.html'), html);
 }
 
 // drop assets from earlier builds
