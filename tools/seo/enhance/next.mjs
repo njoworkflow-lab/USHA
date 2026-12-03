@@ -149,7 +149,8 @@ ${cta}
     `<div class="nx-reach rv"><div class="nx-rh nx-card"><p class="nx-get-k">${r.hubK}</p>
 <ul class="nx-rows">${r.rows.map(([id, name, gets], i) => `<li style="--c:${TEAM[id].c}"><span class="nx-row-a">${L(id, { i })}</span><span><b>${name}</b><small>${gets}</small></span></li>`).join('')}</ul>
 <p class="nx-note">${r.sig}</p>${more(n.hub, r.hubMore)}</div>
-<div class="nx-rc nx-card"><p class="nx-get-k">${r.crmK}<span class="nx-ex">${c.example}</span></p>${stages(r.stages, 1)}
+<div class="nx-rc nx-card"><p class="nx-get-k">${r.crmK}<span class="nx-ex">${c.example}</span></p>
+<p class="nx-src"><span>${r.src[0]}</span>${r.src.slice(1).map((x) => `<i>${x}</i>`).join('')}</p>${stages(r.stages, 1)}
 <dl class="nx-kv">${r.rec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
 ${more(n.crm, r.crmMore)}</div></div>`,
     `${tag(r.tag)}${tag(r.tag2, 'note')}`, 'sapphire');

@@ -249,7 +249,8 @@ html[lang=ru] .nx h1{font-size:clamp(22px,6.3vw,38px)}
 
 /* ---------- 03 around your company: rows, a stage bar, key and value ---------- */
 .nx-reach{display:grid;gap:14px;margin-top:20px}
-.nx-reach>*{min-width:0}
+.nx-reach>*{min-width:0;display:flex;flex-direction:column}
+.nx-reach .nx-more{margin-top:auto;align-self:flex-start}
 .nx-rows{margin-top:6px}
 .nx-rows li{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;padding-block:7px}
 .nx-rows li+li{border-top:1px solid var(--line)}
@@ -261,6 +262,9 @@ html[lang=ru] .nx h1{font-size:clamp(22px,6.3vw,38px)}
 .nx-stg li{padding-top:10px;border-top:4px solid rgba(243,238,232,.14);border-radius:2px;font-size:12.5px;line-height:1.3;color:var(--ink3);overflow-wrap:anywhere}
 .nx-stg .done{border-color:color-mix(in srgb,var(--tone) 55%,transparent);color:var(--ink2)}
 .nx-stg .on{border-color:var(--tone);color:var(--ink);font-weight:600}
+.nx-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px}
+.nx-src span{margin-inline-end:4px;font:500 12px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.nx-src i{padding:5px 10px;border-radius:99px;font:500 12.5px/1.2 var(--body);font-style:normal;color:var(--ink2);background:color-mix(in srgb,var(--tone) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 32%,transparent)}
 .nx-kv{display:grid;margin-top:12px}
 .nx-kv div{display:grid;grid-template-columns:minmax(96px,36%) 1fr;gap:12px;padding-block:10px;border-top:1px solid var(--line)}
 .nx-kv dt{padding-top:3px;overflow-wrap:anywhere}
