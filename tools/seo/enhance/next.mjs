@@ -151,7 +151,7 @@ ${cta}
 <p class="nx-note">${r.sig}</p>${more(n.hub, r.hubMore)}</div>
 <div class="nx-rc nx-card"><p class="nx-get-k">${r.crmK}<span class="nx-ex">${c.example}</span></p>${stages(r.stages, 1)}
 <dl class="nx-kv">${r.rec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-<p class="nx-note">${r.crmLine}</p>${more(n.crm, r.crmMore)}</div></div>`,
+${more(n.crm, r.crmMore)}</div></div>`,
     `${tag(r.tag)}${tag(r.tag2, 'note')}`, 'sapphire');
 
   // 04 against the market
@@ -162,8 +162,7 @@ ${cta}
 
   // 05 the start: the free week, and one page for each part
   const s = c.start;
-  const idx = [['thread', n.thread], ['hub', n.hub], ['crm', n.crm], ['score', n.score], ['plans', n.plans], ['how', u.how], ['cases', u.cases], ['people', u.people]].map(([k, href]) => `<li><a href="${href}">${s.idx[k]}${arr}</a></li>`).join('')
-    + `<li><a href="${u.brains}" dir="ltr">BRAINS${arr}</a></li><li><a href="${u.premiere}" dir="ltr">PREMIERE${arr}</a></li>`;
+  const idx = [['thread', n.thread], ['hub', n.hub], ['crm', n.crm], ['score', n.score], ['plans', n.plans], ['how', u.how], ['cases', u.cases], ['people', u.people]].map(([k, href]) => `<li><a href="${href}">${s.idx[k]}${arr}</a></li>`).join('');
   const start = `<section class="nx-s nx-start" id="start" data-tone="teal" aria-labelledby="start-h"><div class="nx-w">
 <div class="nx-st-a"><div class="nx-st-stage rv" aria-hidden="true"><div class="nx-pool"></div>${TEAM_IDS.map((id, i) => L(id, { cls: 'nx-sa', i })).join('')}${me('nx-su', '210px')}</div>
 <header class="nx-sh rv"><p class="nx-k"><b>05</b>${s.k}</p><h2 id="start-h">${s.h2}</h2><p class="nx-lead">${s.lead}</p></header></div>

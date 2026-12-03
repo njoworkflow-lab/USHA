@@ -197,10 +197,13 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float soft=smoothstep(1.,0.,r);f
     // moment, USHA and the memo are on one screen
     function follow() {
       if (!touched) return;
-      const r = root.getBoundingClientRect(), m = memo.getBoundingClientRect();
-      if (m.bottom <= innerHeight - 8 && r.top >= 60) return;
-      const y = Math.min(scrollY + r.top - 68, scrollY + m.bottom - innerHeight + 16);
-      scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+      // where the memo will rest (it is still sliding): its box in the layout, not its moving picture
+      const r = root.getBoundingClientRect(), op = memo.offsetParent.getBoundingClientRect(), m = { bottom: op.top + memo.offsetTop + memo.offsetHeight };
+      // too low: bring the memo's foot up; too high: bring the moment back under the header
+      // (never past the speaker's name, so the moment stays readable)
+      const say = $('.nx-beat-w', beats[cur]).getBoundingClientRect().top - 72;
+      const y = m.bottom > innerHeight - 8 ? scrollY + Math.min(m.bottom - innerHeight + 12, say) : r.top < 60 ? scrollY + r.top - 68 : -1;
+      if (y >= 0) scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
     }
     function show(i) {
       cur = clamp(i, 0, N - 1); left = HOLD;
