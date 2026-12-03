@@ -152,8 +152,8 @@ ${cta}
 <div class="nx-rc nx-card"><p class="nx-get-k">${r.crmK}<span class="nx-ex">${c.example}</span></p>
 <p class="nx-src"><span>${r.src[0]}</span>${r.src.slice(1).map((x) => `<i>${x}</i>`).join('')}</p>${stages(r.stages, 1)}
 <dl class="nx-kv">${r.rec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-${more(n.crm, r.crmMore)}</div></div>`,
-    `${tag(r.tag)}${tag(r.tag2, 'note')}`, 'sapphire');
+<p class="nx-rc-t">${tag(r.tag2, 'note')}</p>${more(n.crm, r.crmMore)}</div></div>`,
+    tag(r.tag), 'sapphire');
 
   // 04 against the market
   const pr = c.proof;

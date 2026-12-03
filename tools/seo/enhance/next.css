@@ -79,7 +79,7 @@ html[lang=ar] body.nx{--head:'Unbounded','Hacen Saudi Arabia',system-ui,sans-ser
 
 /* ---------- the shared pattern ---------- */
 .nx-w{width:min(1120px,100% - var(--g)*2);margin-inline:auto}
-.nx-s{position:relative;padding:48px 0 0}
+.nx-s{position:relative;padding:clamp(40px,10vw,48px) 0 0}
 .nx-s:last-of-type{padding-bottom:48px}
 .nx-s[data-tone=ember]{--tone:#FF6A2B}.nx-s[data-tone=violet]{--tone:#9B7BFF}.nx-s[data-tone=gold]{--tone:#F6B53F}.nx-s[data-tone=sapphire]{--tone:#4C97FF}.nx-s[data-tone=teal]{--tone:#2FD0B5}
 .nx-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:500 12.5px/1.3 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
@@ -173,7 +173,7 @@ html[lang=ru] .nx h1{font-size:clamp(22px,6.3vw,38px)}
 .nx-facts em{font-style:normal;font-weight:600;color:var(--ink)}
 
 /* ---------- 01 her company: the orbit ---------- */
-.nx-orbit{position:relative;height:clamp(280px,76vw,360px);margin-top:8px;touch-action:pan-y;user-select:none}
+.nx-orbit{position:relative;height:clamp(260px,70vw,360px);margin-top:8px;touch-action:pan-y;user-select:none}
 .nx-ou{position:absolute;left:50%;top:37%;width:min(42%,180px);transform:translate(-50%,-50%);z-index:5}
 .nx-ol{position:absolute;left:50%;top:50%;width:0;height:0}
 .nx-ob{position:absolute;left:-50px;top:-50px;width:100px;height:100px;display:grid;place-items:center;will-change:transform;border-radius:50%}
@@ -251,8 +251,9 @@ html[lang=ru] .nx h1{font-size:clamp(22px,6.3vw,38px)}
 .nx-reach{display:grid;gap:14px;margin-top:20px}
 .nx-reach>*{min-width:0;display:flex;flex-direction:column}
 .nx-reach .nx-more{margin-top:auto;align-self:flex-start}
+.nx-rc-t{margin-block:12px 4px}
 .nx-rows{margin-top:6px}
-.nx-rows li{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;padding-block:7px}
+.nx-rows li{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;padding-block:6px}
 .nx-rows li+li{border-top:1px solid var(--line)}
 .nx-row-a{flex:none;display:grid;place-items:center;width:48px;height:48px}
 .nx-row-a .nt{--w:min(40px,calc(44px*var(--ar)))}
@@ -287,7 +288,7 @@ html[lang=ru] .nx h1{font-size:clamp(22px,6.3vw,38px)}
 .nx-bars i::after{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:var(--p);border-radius:4px;background:var(--c)}
 
 /* ---------- 05 the start ---------- */
-.nx-st-stage{position:relative;height:clamp(150px,42vw,220px);max-width:480px;margin-inline:auto}
+.nx-st-stage{position:relative;height:clamp(140px,38vw,220px);max-width:480px;margin-inline:auto}
 .nx-su{position:absolute;left:50%;bottom:8%;width:min(42%,190px);transform:translateX(-50%);z-index:3}
 .nx-sa{position:absolute;bottom:calc(8% + var(--y,0)*1%);left:calc(var(--x)*1%);--w:clamp(30px,9.4vw,52px);margin-left:calc(var(--w)*-.5)}
 .nx-sa:nth-of-type(1){--x:8;--y:10}.nx-sa:nth-of-type(2){--x:20;--y:42;z-index:1}.nx-sa:nth-of-type(3){--x:31;--y:70;opacity:.75}.nx-sa:nth-of-type(4){--x:17;--y:-2;z-index:4}
